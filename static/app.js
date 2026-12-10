@@ -78,6 +78,12 @@
   let capsLock = false;
   let layoutMode = "alpha";
   let airTriggerMode = "pinch"; // "pinch" | "dwell"
+  let mirrorCameraX = true;
+  let soundEnabled = false;
+  let audioCtx = null;
+  let storageMode = "detecting"; // "flask" | "local"
+  const LOCAL_NOTES_KEY = "airtype_studio.notes.v1";
+  const memoryNotes = new Map();
   let hoveredEl = null;
   let hoveredId = null;
   let padItemsCache = [];
@@ -200,6 +206,26 @@
     scheduleSave();
   }
 
+  function playTapSound(isPress = true) {
+    if (!soundEnabled) return;
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtor) return;
+    try {
+      if (!audioCtx) audioCtx = new AudioCtor();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = isPress ? 540 : 420;
+      gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.045);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.05);
+    } catch (_) {}
+  }
+
   function flashButton(btn) {
     if (!btn) return;
     btn.classList.add("pressed");
@@ -209,6 +235,7 @@
   function activatePadElement(el) {
     if (!el) return;
     flashButton(el);
+    playTapSound(true);
     if (el.dataset.emoji) {
       insertText(el.dataset.emoji);
       return;
@@ -557,6 +584,56 @@
   });
   titleInput.addEventListener("input", scheduleSave);
 
+  function readLocalNotes() {
+    try {
+      const raw = window.localStorage.getItem(LOCAL_NOTES_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (_) {
+      return Object.fromEntries(memoryNotes.entries());
+    }
+  }
+
+  function writeLocalNotes(notesMap) {
+    memoryNotes.clear();
+    Object.entries(notesMap).forEach(([k, v]) => memoryNotes.set(k, v));
+    try {
+      window.localStorage.setItem(LOCAL_NOTES_KEY, JSON.stringify(notesMap));
+    } catch (_) {}
+  }
+
+  function setStorageBanner(mode) {
+    storageMode = mode;
+    const titleEl = $("storageTitle");
+    const subEl = $("storageSubtitle");
+    if (!titleEl || !subEl) return;
+    if (mode === "flask") {
+      titleEl.textContent = "Local workspace";
+      subEl.textContent = "Saved to SavedNotes/";
+    } else {
+      titleEl.textContent = "Browser workspace";
+      subEl.textContent = "Saved locally in browser";
+    }
+  }
+
+  async function detectStorageBackend() {
+    const isGitHubPages = window.location.hostname.endsWith("github.io");
+    if (isGitHubPages || window.location.protocol === "file:") {
+      setStorageBanner("local");
+      return;
+    }
+    try {
+      const r = await fetch("/api/notes", { method: "GET" });
+      const ct = r.headers.get("content-type") || "";
+      if (r.ok && ct.includes("application/json")) {
+        setStorageBanner("flask");
+        return;
+      }
+    } catch (_) {}
+    setStorageBanner("local");
+  }
+
   function scheduleSave() {
     $("saveState").textContent = "Unsaved changes";
     clearTimeout(saveTimer);
@@ -566,11 +643,26 @@
   }
 
   async function saveNote(quiet = false) {
-    const payload = {
-      id: activeId,
-      title: titleInput.value.trim() || "Untitled note",
-      content: contentInput.value,
-    };
+    const title = titleInput.value.trim() || "Untitled note";
+    const content = contentInput.value;
+    if (storageMode === "detecting") {
+      await detectStorageBackend();
+    }
+
+    if (storageMode === "local") {
+      const id = activeId || (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `note-${Date.now()}`);
+      const updated = new Date().toISOString();
+      const map = readLocalNotes();
+      map[id] = { id, title, content, updated };
+      writeLocalNotes(map);
+      activeId = id;
+      $("saveState").textContent = "Saved in browser";
+      await loadNotes();
+      if (!quiet) toast("Note saved locally in your browser");
+      return;
+    }
+
+    const payload = { id: activeId, title, content };
     try {
       const r = await fetch("/api/notes", {
         method: "POST",
@@ -584,7 +676,8 @@
       await loadNotes();
       if (!quiet) toast("Note saved to SavedNotes/");
     } catch (_) {
-      toast("Could not save note. Is the local server running?");
+      setStorageBanner("local");
+      await saveNote(quiet);
     }
   }
 
@@ -604,31 +697,62 @@
     toast(`Exported ${title}.txt`);
   };
 
+  function renderNotesList(notes) {
+    $("noteCount").textContent = notes.length;
+    const list = $("notesList");
+    list.innerHTML = "";
+    if (!notes.length) {
+      list.innerHTML = '<div class="empty-list">Your saved notes will appear here.</div>';
+      return;
+    }
+    notes.forEach((n) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "note-item" + (n.id === activeId ? " selected" : "");
+      b.textContent = "▤  " + n.title;
+      b.title = n.title;
+      b.onclick = () => openNote(n.id);
+      list.appendChild(b);
+    });
+  }
+
   async function loadNotes() {
+    if (storageMode === "detecting") {
+      await detectStorageBackend();
+    }
+    if (storageMode === "local") {
+      const notes = Object.values(readLocalNotes()).sort((a, b) =>
+        String(b.updated || "").localeCompare(String(a.updated || ""))
+      );
+      renderNotesList(notes);
+      return;
+    }
     try {
       const r = await fetch("/api/notes");
-      if (!r.ok) return;
+      if (!r.ok) throw Error();
       const notes = await r.json();
-      $("noteCount").textContent = notes.length;
-      const list = $("notesList");
-      list.innerHTML = "";
-      if (!notes.length) {
-        list.innerHTML = '<div class="empty-list">Your saved notes will appear here.</div>';
-        return;
-      }
-      notes.forEach((n) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "note-item" + (n.id === activeId ? " selected" : "");
-        b.textContent = "▤  " + n.title;
-        b.title = n.title;
-        b.onclick = () => openNote(n.id);
-        list.appendChild(b);
-      });
-    } catch (_) {}
+      renderNotesList(notes);
+    } catch (_) {
+      setStorageBanner("local");
+      await loadNotes();
+    }
   }
 
   async function openNote(id) {
+    if (storageMode === "local") {
+      const n = readLocalNotes()[id];
+      if (!n) {
+        toast("Could not open note");
+        return;
+      }
+      activeId = n.id;
+      titleInput.value = n.title;
+      contentInput.value = n.content;
+      updateCounts();
+      $("saveState").textContent = "Saved note";
+      loadNotes();
+      return;
+    }
     try {
       const r = await fetch("/api/notes/" + encodeURIComponent(id));
       if (!r.ok) throw Error();
@@ -662,6 +786,15 @@
       return;
     }
     if (!confirm("Delete this saved note permanently?")) return;
+    if (storageMode === "local") {
+      const map = readLocalNotes();
+      delete map[activeId];
+      writeLocalNotes(map);
+      newNote();
+      toast("Note deleted");
+      loadNotes();
+      return;
+    }
     const r = await fetch("/api/notes/" + encodeURIComponent(activeId), { method: "DELETE" });
     if (r.ok) {
       newNote();
@@ -703,6 +836,33 @@
   }
   $("modePinchBtn").onclick = () => setAirMode("pinch");
   $("modeDwellBtn").onclick = () => setAirMode("dwell");
+
+  $("mirrorToggleBtn").onclick = () => {
+    mirrorCameraX = !mirrorCameraX;
+    $("mirrorToggleBtn").classList.toggle("active", mirrorCameraX);
+    $("cameraVideo").style.transform = mirrorCameraX ? "scaleX(-1)" : "none";
+    $("cameraCanvas").style.transform = mirrorCameraX ? "scaleX(-1)" : "none";
+    toast(mirrorCameraX ? "Mirrored camera enabled" : "Unmirrored camera enabled");
+  };
+
+  $("soundToggleBtn").onclick = () => {
+    soundEnabled = !soundEnabled;
+    $("soundToggleBtn").classList.toggle("active", soundEnabled);
+    $("soundToggleBtn").textContent = soundEnabled ? "🔊" : "🔇";
+    if (soundEnabled) playTapSound(true);
+    toast(soundEnabled ? "Soft key tap sound on" : "Key tap sound muted");
+  };
+
+  function updatePinchMeter(progress = 0, label = "", triggered = false) {
+    const fill = $("pinchMeterFill");
+    const badge = $("aimedKeyBadge");
+    if (fill) fill.style.width = `${Math.round(G.clamp(progress, 0, 1) * 100)}%`;
+    if (badge) {
+      badge.textContent = label || "No key";
+      badge.classList.toggle("active", Boolean(label) && !triggered);
+      badge.classList.toggle("triggered", Boolean(triggered));
+    }
+  }
 
   $("pinchSensitivity").addEventListener("input", (e) => {
     const val = Number(e.target.value) / 100;
@@ -903,6 +1063,7 @@
     dwellDetector.reset();
     clearHoveredPadItem();
     syncTrackpadIndicator(false);
+    updatePinchMeter(0, "", false);
     setReticle(false);
   }
 
@@ -976,6 +1137,7 @@
       dwellDetector.reset();
       clearHoveredPadItem();
       syncTrackpadIndicator(false);
+      updatePinchMeter(0, "", false);
       setReticle(false);
       return;
     }
@@ -987,7 +1149,7 @@
     const freeze = airTriggerMode === "pinch" && pinchDetector.inPrePinchStabilize(smoothRatio, palmSteady);
 
     const pos = smoother.update(metrics.indexTip.x, metrics.indexTip.y, {
-      mirrorX: true,
+      mirrorX: mirrorCameraX,
       freeze,
       timestampSec: nowMs / 1000,
     });
@@ -1016,6 +1178,7 @@
 
     const keyLabel = hit ? hit.el.textContent.trim() : "";
     syncTrackpadIndicator(true, pos.x, pos.y, keyLabel);
+    updatePinchMeter(progress, keyLabel, triggered || pinched);
 
     if (triggered && hit) {
       triggerReticlePulse();

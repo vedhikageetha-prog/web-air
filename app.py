@@ -8,7 +8,7 @@ import re
 import tempfile
 import uuid
 
-from flask import Flask, Response, abort, jsonify, render_template, request, send_from_directory
+from flask import Flask, Response, abort, jsonify, request, send_from_directory
 from werkzeug.utils import secure_filename
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -53,7 +53,7 @@ def _atomic_write_json(target: Path, payload: dict) -> None:
 
 @app.get("/")
 def index():
-    return render_template("index.html")
+    return send_from_directory(BASE_DIR, "index.html")
 
 
 @app.get("/api/notes")

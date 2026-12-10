@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="stylesheet" href="static/style.css">
 </head>
 <body>
 <div class="app-shell">
@@ -15,16 +15,20 @@
     <div class="side-label">WORKSPACE</div>
     <button class="side-link active" id="newNoteBtn" type="button"><span>＋</span> New note</button>
     <button class="side-link" id="toggleCameraSide" type="button"><span>⌁</span> Air camera</button>
-    <button class="side-link" id="togglePadSide" type="button"><span>▤</span> Touch pad</button>
+    <button class="side-link active" id="togglePadSide" type="button"><span>▤</span> Touch pad</button>
     <div class="side-label notes-label">YOUR NOTES <span id="noteCount">0</span></div>
     <div id="notesList" class="notes-list"><div class="empty-list">Your saved notes will appear here.</div></div>
-    <div class="sidebar-bottom"><div class="avatar">A</div><div><b>Local workspace</b><small>Saved on this device</small></div><span class="secure">●</span></div>
+    <div class="sidebar-bottom"><div class="avatar">A</div><div><b id="storageTitle">Local workspace</b><small id="storageSubtitle">Checking storage…</small></div><span class="secure">●</span></div>
   </aside>
 
   <main class="main">
     <header class="topbar">
       <div><div class="eyebrow">FINGER AIR TYPING &amp; TOUCH PAD</div><h1>Your thoughts, <em>in motion.</em></h1></div>
-      <div class="top-actions"><div class="status-pill"><i></i><span id="systemStatus">Touch &amp; air pad ready</span></div><button class="icon-btn" id="helpBtn" type="button" title="How it works">?</button></div>
+      <div class="top-actions">
+        <div class="status-pill"><i></i><span id="systemStatus">Touch &amp; air pad ready</span></div>
+        <button class="icon-btn" id="soundToggleBtn" type="button" title="Toggle soft key tap sound">🔇</button>
+        <button class="icon-btn" id="helpBtn" type="button" title="How it works">?</button>
+      </div>
     </header>
 
     <section class="workspace">
@@ -32,7 +36,7 @@
         <div class="panel-head"><div class="section-title"><span class="purple-dot"></span> NOTE EDITOR</div><div class="save-state" id="saveState">All changes local</div></div>
         <input id="noteTitle" class="title-input" placeholder="Untitled note" maxlength="100">
         <div class="format-row"><span>WRITE FREELY</span><div class="format-tools"><button type="button" title="Bold" data-wrap="**">B</button><button type="button" title="Italic" data-wrap="_"><i>I</i></button><button type="button" title="Bullet" id="bulletBtn">☷</button><button type="button" title="Insert date" id="dateBtn">◷</button></div></div>
-        <textarea id="noteContent" spellcheck="true" placeholder="Start typing with your finger in the air, the touchable pad below, or your keyboard…"></textarea>
+        <textarea id="noteContent" spellcheck="true" placeholder="Start typing with your finger in the air, the touchable pad, or your keyboard…"></textarea>
         <div class="editor-footer">
           <div class="word-count"><b id="wordCount">0</b> words <span>·</span> <b id="charCount">0</b> characters</div>
           <div class="editor-actions">
@@ -45,17 +49,24 @@
 
       <div class="right-column">
         <section class="camera-panel panel">
-          <div class="panel-head"><div><div class="section-title"><span class="green-dot"></span> FINGER AIR TRACKING</div><p class="muted">Point your index finger over any key to type</p></div><span class="live-tag" id="cameraTag">OFFLINE</span></div>
+          <div class="panel-head"><div><div class="section-title"><span class="green-dot"></span> WEBCAM HAND TRACKING</div><p class="muted">Track your hand movement over the touchable pad</p></div><span class="live-tag" id="cameraTag">OFFLINE</span></div>
           <div class="camera-stage" id="cameraStage">
             <video id="cameraVideo" playsinline muted></video><canvas id="cameraCanvas"></canvas>
             <div class="camera-placeholder" id="cameraPlaceholder"><div class="camera-icon">⌁</div><b>Webcam hand tracking</b><span>Enable your camera to track your hand movement across the touchable pad below.</span><button class="btn primary" id="startCameraBtn" type="button">Enable camera</button></div>
             <div class="camera-hud"><span id="cameraHudState">● STANDBY</span><span id="gestureReadout">Waiting for hand</span></div>
           </div>
 
+          <div class="pinch-meter-row" aria-label="Pinch gauge">
+            <span>Pinch / Dwell</span>
+            <div class="pinch-meter-track"><div class="pinch-meter-fill" id="pinchMeterFill"></div></div>
+            <span class="aim-pill" id="aimedKeyBadge">No key</span>
+          </div>
+
           <div class="air-settings">
             <div class="air-mode-group" role="group" aria-label="Air trigger mode">
               <button class="mode-pill active" id="modePinchBtn" type="button">🤏 Pinch</button>
-              <button class="mode-pill" id="modeDwellBtn" type="button">⏱ Hold to type</button>
+              <button class="mode-pill" id="modeDwellBtn" type="button">⏱ Hold</button>
+              <button class="mode-pill active" id="mirrorToggleBtn" type="button" title="Mirror horizontal hand movement">⇄ Mirror</button>
             </div>
             <label class="sens-control" for="pinchSensitivity">
               <span>Sensitivity</span>
@@ -112,13 +123,13 @@
         </section>
       </div>
     </section>
-    <footer class="footer"><span>✳ AIRTYPE STUDIO</span><span>Private by design · Notes stored on this computer</span><span>v1.1</span></footer>
+    <footer class="footer"><span>✳ AIRTYPE STUDIO</span><span>Private by design · Browser &amp; local storage</span><span>v1.2</span></footer>
   </main>
 </div>
 
 <div class="toast" id="toast"></div>
-<div class="modal-backdrop" id="helpModal"><div class="modal"><button class="modal-close" id="closeHelp" type="button">×</button><div class="eyebrow">QUICK START</div><h2>Finger air typing &amp; touch pad.</h2><p>Type hands-free with your camera or directly with your finger on the touchable pad.</p><ol><li><b>Air Typing:</b> Click <b>Enable camera</b>, point your index finger to steer the glowing reticle over any key or emoji, then <b>pinch</b> thumb + index (or switch to <b>Hold to type</b>).</li><li><b>Direct Touch:</b> Tap or slide your finger directly across the keys and emojis—lift on the highlighted key to type.</li><li><b>Finger Touch Pad:</b> Glide your finger inside the <b>Touchable Finger Pad</b> below the keys to steer the reticle and tap anywhere on the pad to type.</li><li><b>Local Save:</b> Notes save as UTF-8 JSON files inside <b>SavedNotes/</b> and can be exported as <code>.txt</code>.</li></ol><p class="modal-note">Camera processing runs locally in Chromium/Edge browsers; no frames are uploaded or saved.</p><button class="btn primary" id="gotIt" type="button">Got it</button></div></div>
+<div class="modal-backdrop" id="helpModal"><div class="modal"><button class="modal-close" id="closeHelp" type="button">×</button><div class="eyebrow">QUICK START</div><h2>Finger air typing &amp; touch pad.</h2><p>Type hands-free with your webcam or directly with your finger on the touchable pad.</p><ol><li><b>Air Typing:</b> Click <b>Enable camera</b>, point your index finger to steer the reticle over any key or emoji, then <b>pinch</b> thumb + index (or switch to <b>Hold</b> dwell mode).</li><li><b>Direct Touch:</b> Tap or slide your finger directly across the keys and emojis—lift on the highlighted key to type.</li><li><b>Finger Touch Pad:</b> Glide your finger inside the <b>Touchable Finger Pad</b> below the keys to steer the reticle and tap anywhere on the pad to type.</li><li><b>Local Save:</b> Notes save to <code>SavedNotes/</code> when running the Python server, or locally in browser storage on GitHub Pages.</li></ol><p class="modal-note">Camera processing runs locally in your browser; no video frames are uploaded or stored.</p><button class="btn primary" id="gotIt" type="button">Got it</button></div></div>
 
-<script src="{{ url_for('static', filename='gesture_engine.js') }}"></script>
-<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script src="static/gesture_engine.js"></script>
+<script src="static/app.js"></script>
 </body></html>

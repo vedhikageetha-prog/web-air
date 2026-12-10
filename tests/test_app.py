@@ -36,7 +36,11 @@ def test_index_renders_air_pad_and_touchable_surface(client) -> None:
         'id="modePinchBtn"',
         'id="modeDwellBtn"',
         'id="cameraHudState"',
-        'gesture_engine.js',
+        'id="pinchMeterFill"',
+        'id="aimedKeyBadge"',
+        'id="mirrorToggleBtn"',
+        'id="soundToggleBtn"',
+        'static/gesture_engine.js',
     ):
         assert required_id in html
 

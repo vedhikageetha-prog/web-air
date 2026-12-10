@@ -1,38 +1,26 @@
-# AirType Studio — Finger Air Typing & Touchable Pad
+# Web-Air (AirType Studio) — Finger Air Typing & Touchable Pad
 
-A local-first gesture keyboard, touchable pad, and notepad built with Python (Flask) and browser-side MediaPipe Hands.
+A local-first and GitHub Pages-ready **finger air typing**, **touchable pad**, and **notepad** web application powered by browser-side **MediaPipe Hands** and an optional **Python Flask** local file backend.
 
-## Run It
-1. Ensure Python 3.9+ is installed.
-2. Open a terminal in `airtype_studio`.
-3. Create and activate the virtual environment:
-   - Windows:
-     ```powershell
-     python -m venv --system-site-packages .venv
-     .\.venv\Scripts\Activate.ps1
-     ```
-   - macOS/Linux:
-     ```bash
-     python3 -m venv .venv
-     source .venv/bin/activate
-     ```
-4. Install dependencies (if not already installed):
-   ```powershell
-   pip install -r requirements.txt
-   ```
-5. Start the app:
-   ```powershell
-   python app.py
-   ```
-6. Open `http://127.0.0.1:5000` in Chrome or Edge.
+## Live Web App (GitHub Pages)
+Open the GitHub Pages site (`https://vedhikageetha-prog.github.io/web-air/`) in Chrome or Edge over HTTPS:
+- **Webcam Hand Tracking**: Click **Enable camera**, point your index finger to steer the reticle across the virtual keyboard and emojis, and **pinch** thumb + index (or switch to **⏱ Hold** mode) to type.
+- **Touchable Pad**: Tap or slide your finger directly across the keys/emojis, or glide inside the **Touchable Finger Pad** below the keys and tap to type.
+- **Browser Workspace**: Notes automatically persist in browser `localStorage` and can be exported as `.txt`.
 
-## Input Modes
-- **Finger Air Typing (Webcam)**: Click **Enable camera**, point your index finger to glide the reticle directly over any key or quick emoji on the pad, then **pinch** thumb + index to type (or switch to **Hold to type** dwell mode).
-- **Direct Touchable Pad**: Tap or slide your finger directly across the virtual keys and quick emojis; lifting your finger activates the highlighted key without stealing editor cursor focus.
-- **Finger Trackpad Surface**: Glide your finger inside the **Touchable Finger Pad** below the keys to steer the reticle across the keyboard and tap/release to type.
-- **Physical Keyboard**: Type directly in the note editor anytime.
+## Run Locally with Python (Optional File Persistence)
+When running locally via Flask, notes save as real UTF-8 JSON files inside `SavedNotes/`.
 
-## Notes
-- Notes are stored locally as UTF-8 JSON files in `SavedNotes/` beside `app.py` and can be exported as `.txt`.
-- Camera processing runs strictly in-browser; video frames are never uploaded or saved.
-- Webcam access requires `http://127.0.0.1:5000` (`localhost`) or HTTPS, and MediaPipe Hands loads from CDN on first camera start.
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python app.py
+```
+Then open `http://127.0.0.1:5000` in Chrome or Edge.
+
+## Tests
+```powershell
+node tests/test_gesture_engine.js
+python -m pytest -v
+```
