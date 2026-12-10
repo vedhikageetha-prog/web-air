@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AirType Studio — Finger Air Typing &amp; Touchable Pad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">✳</div><div><b>AirType</b><span>STUDIO</span></div></div>
+    <div class="side-label">WORKSPACE</div>
+    <button class="side-link active" id="newNoteBtn" type="button"><span>＋</span> New note</button>
+    <button class="side-link" id="toggleCameraSide" type="button"><span>⌁</span> Air camera</button>
+    <button class="side-link" id="togglePadSide" type="button"><span>▤</span> Touch pad</button>
+    <div class="side-label notes-label">YOUR NOTES <span id="noteCount">0</span></div>
+    <div id="notesList" class="notes-list"><div class="empty-list">Your saved notes will appear here.</div></div>
+    <div class="sidebar-bottom"><div class="avatar">A</div><div><b>Local workspace</b><small>Saved on this device</small></div><span class="secure">●</span></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div><div class="eyebrow">FINGER AIR TYPING &amp; TOUCH PAD</div><h1>Your thoughts, <em>in motion.</em></h1></div>
+      <div class="top-actions"><div class="status-pill"><i></i><span id="systemStatus">Touch &amp; air pad ready</span></div><button class="icon-btn" id="helpBtn" type="button" title="How it works">?</button></div>
+    </header>
+
+    <section class="workspace">
+      <div class="editor-panel panel">
+        <div class="panel-head"><div class="section-title"><span class="purple-dot"></span> NOTE EDITOR</div><div class="save-state" id="saveState">All changes local</div></div>
+        <input id="noteTitle" class="title-input" placeholder="Untitled note" maxlength="100">
+        <div class="format-row"><span>WRITE FREELY</span><div class="format-tools"><button type="button" title="Bold" data-wrap="**">B</button><button type="button" title="Italic" data-wrap="_"><i>I</i></button><button type="button" title="Bullet" id="bulletBtn">☷</button><button type="button" title="Insert date" id="dateBtn">◷</button></div></div>
+        <textarea id="noteContent" spellcheck="true" placeholder="Start typing with your finger in the air, the touchable pad below, or your keyboard…"></textarea>
+        <div class="editor-footer">
+          <div class="word-count"><b id="wordCount">0</b> words <span>·</span> <b id="charCount">0</b> characters</div>
+          <div class="editor-actions">
+            <button class="btn secondary" id="exportBtn" type="button" title="Download note as .txt">Export .txt</button>
+            <button class="btn danger-ghost" id="deleteBtn" type="button">Delete</button>
+            <button class="btn primary" id="saveBtn" type="button">Save note <span>↗</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-column">
+        <section class="camera-panel panel">
+          <div class="panel-head"><div><div class="section-title"><span class="green-dot"></span> FINGER AIR TRACKING</div><p class="muted">Point your index finger over any key to type</p></div><span class="live-tag" id="cameraTag">OFFLINE</span></div>
+          <div class="camera-stage" id="cameraStage">
+            <video id="cameraVideo" playsinline muted></video><canvas id="cameraCanvas"></canvas>
+            <div class="camera-placeholder" id="cameraPlaceholder"><div class="camera-icon">⌁</div><b>Webcam hand tracking</b><span>Enable your camera to track your hand movement across the touchable pad below.</span><button class="btn primary" id="startCameraBtn" type="button">Enable camera</button></div>
+            <div class="camera-hud"><span id="cameraHudState">● STANDBY</span><span id="gestureReadout">Waiting for hand</span></div>
+          </div>
+
+          <div class="air-settings">
+            <div class="air-mode-group" role="group" aria-label="Air trigger mode">
+              <button class="mode-pill active" id="modePinchBtn" type="button">🤏 Pinch</button>
+              <button class="mode-pill" id="modeDwellBtn" type="button">⏱ Hold to type</button>
+            </div>
+            <label class="sens-control" for="pinchSensitivity">
+              <span>Sensitivity</span>
+              <input id="pinchSensitivity" type="range" min="15" max="95" value="60">
+            </label>
+          </div>
+
+          <div class="camera-controls"><button class="btn secondary" id="stopCameraBtn" type="button" disabled>Stop camera</button><span>Runs locally in your browser · never uploaded</span></div>
+        </section>
+
+        <section class="keyboard-panel panel">
+          <div class="panel-head">
+            <div><div class="section-title"><span class="green-dot"></span> TOUCHABLE AIR PAD</div><p class="muted">Tap, slide your finger, or point in the air</p></div>
+            <div class="pad-header-actions">
+              <button class="mini-pill" id="layoutToggleBtn" type="button">123</button>
+              <button class="mini-pill active" id="touchpadToggleBtn" type="button">Touch Pad</button>
+              <button class="tiny-link" id="clearBtn" type="button">Clear</button>
+            </div>
+          </div>
+
+          <div id="airPad" class="air-pad">
+            <div id="keyboard" class="keyboard"></div>
+            <div id="emojiTray" class="emoji-tray">
+              <span>QUICK EMOJI</span>
+              <button type="button" data-emoji="😀">😀</button>
+              <button type="button" data-emoji="😂">😂</button>
+              <button type="button" data-emoji="😍">😍</button>
+              <button type="button" data-emoji="🔥">🔥</button>
+              <button type="button" data-emoji="✨">✨</button>
+              <button type="button" data-emoji="🎉">🎉</button>
+              <button type="button" data-emoji="🚀">🚀</button>
+              <button type="button" data-emoji="👍">👍</button>
+              <button type="button" data-emoji="💡">💡</button>
+              <button type="button" data-emoji="❤️">❤️</button>
+            </div>
+            <canvas id="padOverlay" class="pad-overlay"></canvas>
+          </div>
+
+          <div id="fingerTrackpad" class="finger-trackpad">
+            <div class="trackpad-surface" id="trackpadSurface" tabindex="0" aria-label="Touchable finger pad">
+              <div class="trackpad-grid"></div>
+              <div class="trackpad-dot" id="trackpadDot"></div>
+              <div class="trackpad-label">
+                <b>Touchable Finger Pad</b>
+                <span id="trackpadStatus">Slide finger to aim across keys · Tap pad to type</span>
+              </div>
+            </div>
+            <div class="trackpad-quickbar">
+              <button type="button" class="tp-btn" data-tp-key="⌫">⌫ Backspace</button>
+              <button type="button" class="tp-btn tp-wide" data-tp-key="space">Space</button>
+              <button type="button" class="tp-btn" data-tp-key="enter">↵ Enter</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    <footer class="footer"><span>✳ AIRTYPE STUDIO</span><span>Private by design · Notes stored on this computer</span><span>v1.1</span></footer>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="modal-backdrop" id="helpModal"><div class="modal"><button class="modal-close" id="closeHelp" type="button">×</button><div class="eyebrow">QUICK START</div><h2>Finger air typing &amp; touch pad.</h2><p>Type hands-free with your camera or directly with your finger on the touchable pad.</p><ol><li><b>Air Typing:</b> Click <b>Enable camera</b>, point your index finger to steer the glowing reticle over any key or emoji, then <b>pinch</b> thumb + index (or switch to <b>Hold to type</b>).</li><li><b>Direct Touch:</b> Tap or slide your finger directly across the keys and emojis—lift on the highlighted key to type.</li><li><b>Finger Touch Pad:</b> Glide your finger inside the <b>Touchable Finger Pad</b> below the keys to steer the reticle and tap anywhere on the pad to type.</li><li><b>Local Save:</b> Notes save as UTF-8 JSON files inside <b>SavedNotes/</b> and can be exported as <code>.txt</code>.</li></ol><p class="modal-note">Camera processing runs locally in Chromium/Edge browsers; no frames are uploaded or saved.</p><button class="btn primary" id="gotIt" type="button">Got it</button></div></div>
+
+<script src="{{ url_for('static', filename='gesture_engine.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body></html>

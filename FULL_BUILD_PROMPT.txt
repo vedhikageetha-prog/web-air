@@ -1,0 +1,38 @@
+Build a polished, production-minded local-first web application named “AirType Studio”: a webcam-based air-typing virtual keyboard with an attached notepad and emoji panel.
+
+CORE EXPERIENCE
+- Create a responsive, premium desktop-first interface with a refined SaaS workspace aesthetic.
+- Use a professional font pairing (Space Grotesk for display/headings and DM Sans or Inter for UI/body), generous spacing, subtle borders, soft shadows, restrained purple/green accents, accessible contrast, and polished hover/focus/pressed states.
+- Layout: left sidebar with branding, New Note, Air Keyboard, saved-notes list, and local-workspace status; main area with title/header; large note editor; right column containing webcam preview/gesture status and virtual keyboard; responsive mobile layout.
+- The notepad must support a title and multiline text, word/character counters, new note, save, load, edit, clear, and delete with confirmation. Show save status and toast notifications.
+- Provide a virtual QWERTY keyboard with letters, shift, backspace, space, enter, punctuation, and emoji keys. All keys must work with mouse/touch and air gestures.
+- Include a quick emoji strip (for example 😀 😂 😍 🔥 ✨ 🎉 🚀 👍 💡) and allow emojis to be inserted at the current cursor position.
+- Add lightweight formatting helpers (bold/italic markers, bullet insertion, date insertion) without disrupting cursor behavior.
+
+AIR-TYPING / COMPUTER VISION
+- Request webcam access only after the user presses Enable Camera.
+- Use MediaPipe Hands (or a comparable browser-side hand-landmark model) to track one hand.
+- Map the index fingertip position to the on-screen keyboard. Highlight the key under the fingertip.
+- Detect a thumb-index pinch gesture with a configurable threshold and debounce/cooldown so one pinch produces one keypress, not repeated characters.
+- Provide clear states: camera off, requesting permission, live tracking, no hand detected, and camera/library error.
+- Mirror the preview for natural interaction and ensure pointer-to-key mapping accounts for the mirrored preview.
+- Process frames locally in the browser; never upload or store webcam frames. Stop camera tracks and inference cleanly when disabled or the page is closed.
+- Keep normal mouse/touch keyboard input fully functional if camera access is unavailable.
+- Explain the gesture in a concise help dialog: hover index fingertip over a key, pinch thumb and index finger to press.
+
+BACKEND / LOCAL FILE STORAGE
+- Use Python 3 with Flask for a small local server and HTML/CSS/vanilla JavaScript (or modular frontend code).
+- Persist each note as a separate UTF-8 JSON file in a clearly named `SavedNotes/` folder beside the Python app. This makes saved files visible in Windows File Explorer/Finder.
+- Provide safe API routes to list, create/update, read, and delete notes. Validate IDs, sanitize downloadable filenames, limit request size, and handle malformed or missing files gracefully.
+- Return useful success/error responses. Do not claim a note is saved until the server confirms it.
+- Add a download/export option for an individual note as a `.txt` or `.json` file, if practical.
+- Do not use browser localStorage as the only persistence mechanism; the Python backend and real files are required.
+
+QUALITY / DELIVERY
+- Supply the complete runnable project: app.py, templates, static CSS/JS, requirements.txt, README, and any needed assets.
+- Include exact Windows and macOS/Linux setup/run instructions.
+- Ensure no dead buttons, no fake save behavior, no placeholder interactions, and no console errors.
+- Use semantic HTML, keyboard accessibility, responsive breakpoints, clear empty states, and graceful error handling.
+- Keep dependencies minimal. Avoid a database unless there is a compelling reason; individual JSON files are sufficient.
+- Clearly state that webcam use requires permission and localhost/HTTPS, and that the hand-gesture feature may depend on lighting and camera quality.
+- Deliver the full source code, not just a mockup or screenshot.

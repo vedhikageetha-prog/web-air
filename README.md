@@ -1,82 +1,38 @@
-# AirType — Professional Virtual Keyboard & Smart Notepad
+# AirType Studio — Finger Air Typing & Touchable Pad
 
-AirType is a local-first desktop writing application built with **Python 3.11** and **PySide6**. It combines a distraction-free Notepad workspace with an integrated compact virtual keyboard, categorized Unicode emoji picker, and optional webcam hand-gesture typing powered by **OpenCV** and **MediaPipe**.
+A local-first gesture keyboard, touchable pad, and notepad built with Python (Flask) and browser-side MediaPipe Hands.
 
-## Key Features
+## Run It
+1. Ensure Python 3.9+ is installed.
+2. Open a terminal in `airtype_studio`.
+3. Create and activate the virtual environment:
+   - Windows:
+     ```powershell
+     python -m venv --system-site-packages .venv
+     .\.venv\Scripts\Activate.ps1
+     ```
+   - macOS/Linux:
+     ```bash
+     python3 -m venv .venv
+     source .venv/bin/activate
+     ```
+4. Install dependencies (if not already installed):
+   ```powershell
+   pip install -r requirements.txt
+   ```
+5. Start the app:
+   ```powershell
+   python app.py
+   ```
+6. Open `http://127.0.0.1:5000` in Chrome or Edge.
 
-- **Primary Smart Notepad Workspace**: Clean multiline editor with customizable font family, font size, proportional line spacing, word wrapping, inline Find & Replace, full UTF-8/Unicode/emoji support, and automatic local draft recovery.
-- **Compact Virtual Keyboard**: Responsive 4-row QWERTY & dual-page Number/Symbol keyboard directly beneath the editor (`Shift`, `Caps Lock`, `Ctrl` shortcuts, `Tab`, `Delete`, `Backspace`, `Enter`, `Space`, and arrow navigation) that never steals focus or resets cursor position.
-- **Professional Emoji Panel**: On-demand searchable emoji picker with 9 categories, Recently Used, Frequently Used, hover preview, click-to-insert, and webcam gesture selection.
-- **Optional Webcam Hand-Gesture Input**: Runs in a background `QThread` using MediaPipe `HandLandmarker` offline. Tracks your index fingertip smoothly onto virtual keys and triggers a single debounced keypress per thumb-index pinch. Works completely without webcam hardware.
-- **Themes & Settings**: Light, Dark, and Windows System theme detection, keyboard sizing, gesture sensitivity tuning, and persistent JSON settings.
+## Input Modes
+- **Finger Air Typing (Webcam)**: Click **Enable camera**, point your index finger to glide the reticle directly over any key or quick emoji on the pad, then **pinch** thumb + index to type (or switch to **Hold to type** dwell mode).
+- **Direct Touchable Pad**: Tap or slide your finger directly across the virtual keys and quick emojis; lifting your finger activates the highlighted key without stealing editor cursor focus.
+- **Finger Trackpad Surface**: Glide your finger inside the **Touchable Finger Pad** below the keys to steer the reticle across the keyboard and tap/release to type.
+- **Physical Keyboard**: Type directly in the note editor anytime.
 
-## Project Structure
-
-```text
-AirType/
-├── main.py
-├── requirements.txt
-├── README.md
-├── core/
-│   ├── autosave_manager.py
-│   ├── document_manager.py
-│   ├── emoji_data.py
-│   ├── file_manager.py
-│   ├── keyboard_controller.py
-│   └── settings_manager.py
-├── webcam/
-│   ├── camera_manager.py
-│   ├── gesture_controller.py
-│   └── hand_tracker.py
-├── ui/
-│   ├── editor.py
-│   ├── emoji_panel.py
-│   ├── icons.py
-│   ├── main_window.py
-│   ├── settings_dialog.py
-│   ├── status_bar.py
-│   ├── theme_manager.py
-│   ├── toolbar.py
-│   ├── top_bar.py
-│   ├── virtual_keyboard.py
-│   └── webcam_preview.py
-├── resources/
-│   ├── icons/
-│   ├── models/
-│   └── styles/
-└── tests/
-    ├── test_editor.py
-    ├── test_file_manager.py
-    ├── test_keyboard.py
-    └── test_webcam_gestures.py
-```
-
-## Installation
-
-1. Ensure **Python 3.11+** is installed.
-2. Create and activate the virtual environment:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-```
-
-3. Install dependencies:
-
-```powershell
-pip install -r requirements.txt
-```
-
-4. Ensure the offline MediaPipe hand landmark model is present at `resources/models/hand_landmarker.task` (included in the project workspace).
-
-## Running AirType
-
-```powershell
-.\.venv\Scripts\python.exe main.py
-```
-
-## Running Tests
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest -v
-```
+## Notes
+- Notes are stored locally as UTF-8 JSON files in `SavedNotes/` beside `app.py` and can be exported as `.txt`.
+- Camera processing runs strictly in-browser; video frames are never uploaded or saved.
+- Webcam access requires `http://127.0.0.1:5000` (`localhost`) or HTTPS, and MediaPipe Hands loads from CDN on first camera start.
